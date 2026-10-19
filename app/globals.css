@@ -32,3 +32,30 @@ body,
 .holiday-marker:hover {
   transform: scale(1.2);
 }
+
+/* Keyboard skip link. Added 2026-10-19 (Malik, website compliance).
+   Plain CSS on purpose: these sites run three different Tailwind setups and two have no
+   tailwind config at all, so a utility-class version would silently not apply on some of them.
+   Off-screen rather than display:none, because a hidden element is not focusable and a skip
+   link that cannot receive focus is no skip link. */
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 1000;
+}
+.skip-link:focus {
+  left: 8px;
+  top: 8px;
+  width: auto;
+  height: auto;
+  padding: 0.5rem 0.875rem;
+  background: #ffffff;
+  color: #0f172a;
+  border-radius: 6px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+  font: 600 14px/1.2 system-ui, -apple-system, sans-serif;
+  text-decoration: none;
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}

@@ -70,7 +70,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en">
       <body className="bg-holiday-dark text-white antialiased">
-        {children}
+        <a className="skip-link" href="#main">Skip to main content</a>
+        {/* Skip-link target only. NOT a <main>: every page here renders its own, and
+            nesting two main landmarks is invalid and confuses assistive tech. */}
+        <div id="main" tabIndex={-1}>{children}</div>
       </body>
       <GoogleAnalytics gaId="G-L5GFHJTTV7" />
     </html>
