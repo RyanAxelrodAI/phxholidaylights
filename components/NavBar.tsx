@@ -7,7 +7,7 @@ export default function NavBar() {
   const pathname = usePathname()
 
   return (
-    <nav className="absolute top-0 left-0 right-0 z-10 flex items-center px-4 py-3 bg-white/90 backdrop-blur shadow-sm pointer-events-none">
+    <nav className="absolute top-0 left-0 right-0 z-10 flex items-center px-4 pb-3 bg-white/90 backdrop-blur shadow-sm pointer-events-none" style={{ paddingTop: 'calc(0.75rem + env(safe-area-inset-top))' }}>
       {/* Left — spacer to balance the right side */}
       <div className="flex-1 pointer-events-auto">
         {pathname === '/submit' && (
