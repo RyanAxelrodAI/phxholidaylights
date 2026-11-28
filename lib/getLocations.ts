@@ -57,14 +57,34 @@ function parseCSV(text: string): Location[] {
     .filter((loc): loc is Location => loc !== null)
 }
 
+const STATIC_LOCATIONS: Location[] = [
+  {
+    id: 'static-phoenix-winter-wonderland',
+    address: '4237 W State Ave, Phoenix, AZ 85051',
+    street: '4237 W State Ave',
+    city: 'Phoenix',
+    state: 'AZ',
+    zip: '85051',
+    description: 'Free walk-through residential display — outside covered in lights, plus tour inside room after room of Christmas trees, glowing villages, and holiday decorations. 2026 dates/hours TBD.',
+    lat: 33.5433128,
+    lng: -112.1509482,
+    verified: true,
+    created_at: '2026-11-28T00:00:00.000Z',
+    isNew: true,
+  },
+]
+
 export async function getLocationsFromSheet(): Promise<Location[]> {
   try {
     const res = await fetch(SHEET_CSV_URL, { next: { revalidate: 300 } })
     if (!res.ok) throw new Error(`Failed to fetch sheet: ${res.status}`)
     const text = await res.text()
-    return parseCSV(text)
+    const sheetLocations = parseCSV(text)
+    const sheetAddresses = new Set(sheetLocations.map(l => l.address))
+    const extras = STATIC_LOCATIONS.filter(l => !sheetAddresses.has(l.address))
+    return [...sheetLocations, ...extras]
   } catch (err) {
     console.error('Failed to load locations from Google Sheet:', err)
-    return []
+    return STATIC_LOCATIONS
   }
 }
