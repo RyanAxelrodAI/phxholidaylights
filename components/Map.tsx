@@ -107,7 +107,7 @@ function LocationMarker({ location, onClick, selected, onClose, onFeedback, dist
           <div className="bg-holiday-green-dark text-white rounded-xl overflow-hidden min-w-[220px] max-w-[280px]">
             <div className="bg-holiday-green px-4 py-3 flex items-start gap-2">
               <span className="text-lg flex-shrink-0 mt-0.5">📍</span>
-              <div>
+              <div className="flex-1">
                 <p className="text-sm font-semibold leading-snug">
                   {location.address}
                   {location.isNew && <NewBadge className="ml-1.5 align-middle" />}
@@ -116,6 +116,13 @@ function LocationMarker({ location, onClick, selected, onClose, onFeedback, dist
                   <p className="text-xs text-white/60 mt-0.5">📏 {distanceLabel}</p>
                 )}
               </div>
+              <button
+                onClick={onClose}
+                className="flex-shrink-0 text-white/60 hover:text-white text-lg leading-none ml-1 -mt-0.5"
+                aria-label="Close"
+              >
+                ×
+              </button>
             </div>
             {location.description && (
               <p className="px-4 py-3 text-sm text-white/80 leading-relaxed border-t border-white/10">
