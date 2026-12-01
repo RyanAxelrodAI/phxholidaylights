@@ -11,7 +11,7 @@ export default async function HomePage() {
   const itemList = buildItemListSchema(locations, 'Phoenix Holiday Light Displays')
 
   return (
-    <main className="relative w-screen h-screen overflow-hidden">
+    <main className="relative w-full h-viewport overflow-hidden">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(itemList) }}

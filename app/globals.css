@@ -8,6 +8,26 @@ body,
   height: 100%;
 }
 
+/* Full-viewport map shell.
+   100vh on mobile Safari is the LARGE viewport: the height with the URL bar HIDDEN.
+   While the bar is showing, a 100vh element is taller than what you can see, so the
+   absolutely-positioned NavBar at top-0 sits above the fold and gets clipped. 100dvh
+   tracks the chrome as it shows and hides. The vh line stays first as a fallback for
+   anything without dvh support. (Ryan, 2026-12-01: "Top still cutoff" - the earlier
+   safe-area-inset fix addressed the notch, which is a different gap.) */
+.h-viewport {
+  height: 100dvh;
+}
+/* The duplicate-property trick does not survive here: the minifier collapses
+   `height:100vh; height:100dvh` down to the dvh line alone. @supports is a real
+   fallback it cannot fold away. Only reached by browsers predating dvh
+   (iOS Safari < 15.4, Chrome < 108), which is why it is the exception, not the rule. */
+@supports not (height: 100dvh) {
+  .h-viewport {
+    height: 100vh;
+  }
+}
+
 /* Google Maps info window reset */
 .gm-style .gm-style-iw-c {
   padding: 0 !important;
