@@ -13,11 +13,12 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true },
 };
 
-const BODY = `<p class="meta">Last updated: August 28, 2026</p>
+const BODY = `<p class="meta">Last updated: December 1, 2026</p>
       <p>This Privacy Policy explains how PHX Holiday Lights (phxholidaylights.com) collects, uses, and shares information about you. PHX Holiday Lights is a free community project operated by Ryan Melville ("we," "us," "our"). It is not a real estate listing service, and using it does not make you a client of any real estate business. By using this site you agree to this policy.</p>
       <h2>Information we collect</h2>
       <p><strong>Information you give us.</strong> When you submit a holiday light display, we collect the street address of the display, an optional description, and, if you choose to provide them, your name and email address. Your name and email are optional. You can submit a display without either one.</p>
       <p>When you send feedback about a display already on the map, such as reporting that it is no longer running or that details need updating, we collect your message and, if you choose to provide it, your name.</p>
+      <p><strong>Your device location, only if you ask for it.</strong> The submit form has a "Use my current location" button. If you tap it, your browser asks your permission and then shares your device's location with this site so we can turn it into a street address and fill it into the form for you. We never request your location unless you tap that button, and declining has no effect on anything else: you can always type the address instead. If you do use it, the address and map coordinates become part of your submission and are handled exactly like a typed address, including the review step below. We do not track your location over time, do not collect it in the background, and do not keep a separate record of where you were when you submitted.</p>
       <p><strong>Information collected automatically.</strong> Like most websites, we automatically receive your IP address, browser and device type, referring page, the pages you view, and the dates and times of your visits. This is collected through server logs and analytics tools.</p>
       <p><strong>Cookies and similar technologies.</strong> We use cookies and comparable technologies to keep the site working, remember preferences, and understand aggregate traffic patterns. Most browsers let you refuse or delete cookies; the site will still work, though some features may not function as smoothly.</p>
       <h2>Addresses on the map</h2>
