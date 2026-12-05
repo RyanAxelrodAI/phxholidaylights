@@ -267,7 +267,7 @@ export default function MapView({ locations }: MapViewProps) {
             overflow-hidden
           `}
         >
-          <div className="flex flex-col h-full w-80">
+          <div className="flex flex-col h-full w-80 list-panel-offset">
             {/* Header */}
             <div className="px-4 pt-4 pb-3 border-b border-holiday-green/20 flex-shrink-0 space-y-2">
               <div className="flex items-center justify-between">
@@ -389,7 +389,7 @@ export default function MapView({ locations }: MapViewProps) {
           {/* Toggle button */}
           <button
             onClick={() => setShowList(v => !v)}
-            className="absolute top-4 left-4 z-10 flex items-center gap-2 bg-holiday-dark/90 hover:bg-holiday-dark border border-holiday-green/40 text-white text-sm font-medium px-3 py-2 rounded-lg shadow-lg transition-all duration-300"
+            className="absolute below-nav left-4 z-10 flex items-center gap-2 bg-holiday-dark/90 hover:bg-holiday-dark border border-holiday-green/40 text-white text-sm font-medium px-3 py-2 rounded-lg shadow-lg transition-all duration-300"
           >
             {showList ? '◀ Hide List' : '☰ View All'}
           </button>

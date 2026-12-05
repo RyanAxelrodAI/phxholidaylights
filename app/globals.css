@@ -28,6 +28,36 @@ body,
   }
 }
 
+/* The nav's real height, in one place.
+   It is NOT a constant: on a notched iPhone env(safe-area-inset-top) is ~59px, so the bar
+   is ~119px tall there and ~60px on a laptop. Anything that has to sit below the nav has to
+   be positioned from this, not from a hardcoded number.
+   (Ryan, 2026-12-05: "Button top left is off" - the View All button was pinned at top:16px,
+   which put it entirely inside the 60px nav even with no notch. It was his own button
+   showing through the translucent header as a dark smudge, not a Google Maps control.)
+   60px = 0.75rem padding-top + 36px content + 0.75rem padding-bottom. */
+:root {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --nav-h: calc(var(--safe-top) + 60px);
+}
+
+/* Map overlay controls clear the nav, with a 12px breathing gap. */
+.below-nav {
+  top: calc(var(--nav-h) + 0.75rem);
+}
+
+/* The slide-out list is absolute + inset-y-0 + z-20 on mobile, so without this its header
+   renders under the notch AND on top of the nav. On md+ the panel is in normal flow beside
+   the map and must not be pushed down at all. */
+.list-panel-offset {
+  padding-top: var(--nav-h);
+}
+@media (min-width: 768px) {
+  .list-panel-offset {
+    padding-top: 0;
+  }
+}
+
 /* Google Maps info window reset */
 .gm-style .gm-style-iw-c {
   padding: 0 !important;
