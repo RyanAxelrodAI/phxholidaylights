@@ -59,6 +59,20 @@ function parseCSV(text: string): Location[] {
 
 const STATIC_LOCATIONS: Location[] = [
   {
+    id: 'static-disney-castle-house',
+    address: '8414 E Valley Vista Dr, Phoenix, AZ 85250',
+    street: '8414 E Valley Vista Dr',
+    city: 'Phoenix',
+    state: 'AZ',
+    zip: '85250',
+    description: 'Disney Castle House — 250,000 lights, Frozen-themed walk-through, 3-story castle, artificial snow every 15 mins! Cookies & hot cocoa for sale. Free (donations appreciated). Dec 5–Jan 4, 6–10 pm nightly. Get there early, it\'s in a neighborhood.',
+    lat: 33.5597,
+    lng: -111.8936,
+    verified: true,
+    created_at: '2026-12-05T00:00:00.000Z',
+    isNew: true,
+  },
+  {
     id: 'static-phoenix-winter-wonderland',
     address: '4237 W State Ave, Phoenix, AZ 85051',
     street: '4237 W State Ave',
