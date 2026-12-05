@@ -394,12 +394,23 @@ export default function MapView({ locations }: MapViewProps) {
             {showList ? '◀ Hide List' : '☰ View All'}
           </button>
 
+          {/* Every Google control used to be on and they fight this layout: mapType and
+              fullscreen sit top-left / top-right, straight under the nav, and streetView and
+              camera crowd the stats pill bottom-right. Street View is daytime imagery too,
+              which is no help for finding a lit-up house at night. zoomControl stays: it is
+              bottom-right, clear of everything, and the only way to zoom on a desktop with
+              no scroll wheel. (Ryan, 2026-12-05: "2. Yes") */}
           <Map
             defaultCenter={PHOENIX_CENTER}
             defaultZoom={11}
             mapId="phx-holiday-lights"
             styles={DARK_MAP_STYLE}
             disableDefaultUI={false}
+            mapTypeControl={false}
+            fullscreenControl={false}
+            streetViewControl={false}
+            cameraControl={false}
+            zoomControl={true}
             gestureHandling="greedy"
             className="w-full h-full"
           >
