@@ -394,6 +394,14 @@ export default function MapView({ locations }: MapViewProps) {
             {showList ? '◀ Hide List' : '☰ View All'}
           </button>
 
+          {/* Sits directly under View All, both clearing the nav via --nav-h. */}
+          <a
+            href="/route"
+            className="absolute below-nav left-4 z-10 mt-[46px] flex items-center gap-2 bg-holiday-dark/90 hover:bg-holiday-dark border border-holiday-green/40 text-white text-sm font-medium px-3 py-2 rounded-lg shadow-lg transition-all duration-300"
+          >
+            🗺️ Plan a Route
+          </a>
+
           {/* Every Google control used to be on and they fight this layout: mapType and
               fullscreen sit top-left / top-right, straight under the nav, and streetView and
               camera crowd the stats pill bottom-right. Street View is daytime imagery too,
