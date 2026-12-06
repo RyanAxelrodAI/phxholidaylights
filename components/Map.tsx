@@ -352,7 +352,11 @@ export default function MapView({ locations }: MapViewProps) {
 
               <input
                 type="text"
-                placeholder="Search locations…"
+                /* It has always matched the DESCRIPTION as well as the address, and nobody could have
+                    known from "Search locations". 36 of 84 displays carry a description, and
+                    "music" alone hits 11 of them, so the capability was worth advertising.
+                    (Ryan asked whether descriptions were searchable, 2026-12-05.) */
+                placeholder='Search street, city, or "music"…'
                 value={search}
                 onChange={e => setSearch(e.target.value)}
                 className="w-full bg-white/10 border border-white/20 rounded-lg px-3 py-2 text-sm text-white placeholder-white/40 focus:outline-none focus:border-holiday-green/60"
