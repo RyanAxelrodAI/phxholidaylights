@@ -21,17 +21,67 @@ function splitAddress(address: string): { street: string; city: string; state: s
   if (tail && /^(usa|us|united states)$/i.test(tail)) parts.pop()
   const stateZip = parts.length > 2 ? parts.pop()! : ''
   const m = stateZip.match(/^([A-Za-z]{2})\s*(\d{5})?/)
+  const zip = m?.[2] || ''
+  const city = parts[1] || ''
   return {
     street: parts[0] || '',
-    city: parts[1] || '',
+    city,
     state: m?.[1]?.toUpperCase() || 'AZ',
-    zip: m?.[2] || '',
+    zip,
   }
 }
 
 /** "New" is derived from when the row landed, not a hand-maintained flag like the sheet had.
     A flag nobody remembers to clear is worse than no flag. */
+/* Ahwatukee is part of the city of Phoenix, so every address there geocodes as "Phoenix" and
+   the map grouped them with displays 25 miles north. Nobody local calls it that. Ryan,
+   2026-12-06: "all these are in Phoenix, but part of Ahwatukee... Ahwatukee are zip codes
+   85044, 85045 and 85048."
+
+   The zip alone is not enough: 16 of the 18 Phoenix rows carry NO zip, because the older
+   entries are just "4451 E Graythorn St, Phoenix, AZ". So fall back to the geography, which is
+   unusually clean here: Ahwatukee sits in a pocket south of South Mountain, west of I-10 and
+   north of the Gila River Indian Community. The box is only ever consulted for rows that
+   already parsed as Phoenix, so it cannot pull in Tempe or Chandler. */
+const AHWATUKEE_ZIPS = new Set(['85044', '85045', '85048'])
+const AHWATUKEE_BOX = { minLat: 33.27, maxLat: 33.37, minLng: -112.09, maxLng: -111.94 }
+
+function isAhwatukee(zip: string, lat: number, lng: number): boolean {
+  if (AHWATUKEE_ZIPS.has(zip)) return true
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return false
+  const b = AHWATUKEE_BOX
+  return lat >= b.minLat && lat <= b.maxLat && lng >= b.minLng && lng <= b.maxLng
+}
+
 const NEW_DAYS = 14
+
+/* Repair mojibake on the way out.
+   5 of 74 descriptions render "‚Äî" to every visitor: an em dash that was written as UTF-8 and
+   then read back as Latin-1 somewhere upstream, probably the original Google Sheet export. The
+   bad bytes are in the database and I cannot rewrite them from here, so this repairs them at
+   display time. It is a band-aid over a data problem, but visible garbage on a public page is
+   worse than a band-aid. If the rows are ever cleaned, this can go. */
+const MOJIBAKE: [RegExp, string][] = [
+  /* Ryan's standing rule is no em dashes in his copy, so these never resolve to the character
+     that was originally intended. But a blanket comma is wrong: a SPACED dash joins clauses
+     ("Christmas — movies in the driveway") while an UNSPACED one is a range ("Dec 5–Jan 4",
+     "6–10 pm"). Commas there would read "Dec 5, Jan 4, 6, 10 pm", which is not just ugly, it
+     tells people the wrong dates. Spaced becomes a comma, unspaced becomes a plain hyphen. */
+  [/ +(‚Äî|‚Äì|—|–) +/g, ', '],
+  [/(‚Äî|‚Äì|—|–)/g, '-'],
+  [/‚Äô/g, '’'],
+  [/‚Äú/g, '“'],
+  [/‚Äù/g, '”'],
+  [/‚Ä¶/g, '…'],
+  [/Â /g, ' '],
+]
+
+function repairText(v: string | null): string | null {
+  if (!v) return v
+  const fixed = MOJIBAKE.reduce((acc, [re, to]) => acc.replace(re, to), v)
+  // Collapse the doubles a substitution can create, e.g. "lights. , movies" or "a,, b".
+  return fixed.replace(/,\s*,/g, ',').replace(/([.,;:])\s*,\s*/g, '$1 ').trim()
+}
 
 /* TEMPORARY EXCLUSION LIST — delete this and the filter below once the rows are gone.
 
@@ -105,16 +155,18 @@ export async function getLocations(): Promise<Location[]> {
     const cutoff = Date.now() - NEW_DAYS * 86400000
     const rows: Location[] = (data ?? []).map((r) => {
       const { street, city, state, zip } = splitAddress(r.address)
+      const lat = Number(r.lat)
+      const lng = Number(r.lng)
       return {
         id: r.id,
         address: r.address,
         street,
-        city,
+        city: /^phoenix$/i.test(city) && isAhwatukee(zip, lat, lng) ? 'Ahwatukee' : city,
         state,
         zip,
-        description: r.description ?? null,
-        lat: Number(r.lat),
-        lng: Number(r.lng),
+        description: repairText(r.description ?? null),
+        lat,
+        lng,
         verified: r.verified ?? true,
         created_at: r.created_at,
         isNew: r.created_at ? new Date(r.created_at).getTime() > cutoff : false,
@@ -130,8 +182,17 @@ export async function getLocations(): Promise<Location[]> {
        string, since "13204 S 176th Ave, Goodyear, AZ 85338, USA" and the same place without
        the country are the same house. Oldest row wins, so the original description survives. */
     const byPlace = new Map<string, Location>()
-    for (const l of [...rows].reverse()) {
-      byPlace.set(`${l.lat.toFixed(5)},${l.lng.toFixed(5)}`, l)
+    for (const l of rows) {
+      const k = `${l.lat.toFixed(5)},${l.lng.toFixed(5)}`
+      const held = byPlace.get(k)
+      /* Keep the FULLEST description, not the oldest row. Bob Sanda submitted the same display
+         four times in three weeks, improving the wording each time because he never heard back;
+         oldest-wins published his roughest draft ("Winter Bethlehem scene  lights in 5 stages to
+         music and 50,000  lights") over his best one. Someone who resubmits is correcting
+         themselves, so later and longer wins. */
+      if (!held || (l.description?.length ?? 0) > (held.description?.length ?? 0)) {
+        byPlace.set(k, l)
+      }
     }
     const unique = [...byPlace.values()].sort(
       (a, b) => Date.parse(b.created_at) - Date.parse(a.created_at),
@@ -148,10 +209,13 @@ export async function getLocations(): Promise<Location[]> {
        discarding the written one was the wrong way round. */
     const out = [...unique]
     for (const l of STATIC_LOCATIONS) {
+      // Run the curated entries through the same repair: they are hand-typed, so they are the
+      // most likely place for an em dash to appear, and they were skipping the filter entirely.
+      const clean = { ...l, description: repairText(l.description) }
       const k = `${l.lat.toFixed(4)},${l.lng.toFixed(4)}`
       const at = out.findIndex((x) => `${x.lat.toFixed(4)},${x.lng.toFixed(4)}` === k)
-      if (at >= 0) out[at] = l
-      else out.push(l)
+      if (at >= 0) out[at] = clean
+      else out.push(clean)
     }
     return out.sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))
   } catch (err) {
