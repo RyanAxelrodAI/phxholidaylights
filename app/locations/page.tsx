@@ -1,14 +1,14 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import NavBar from '@/components/NavBar'
-import { getLocationsFromSheet } from '@/lib/getLocations'
+import { getLocations } from '@/lib/getLocations'
+import LocationsBrowser from '@/components/LocationsBrowser'
 import { buildItemListSchema } from '@/lib/structuredData'
-import { citySlug } from '@/lib/slug'
 
 export const revalidate = 300
 
 export async function generateMetadata(): Promise<Metadata> {
-  const locations = await getLocationsFromSheet()
+  const locations = await getLocations()
   return {
     title: `All Phoenix Holiday Light Displays (${locations.length})`,
     description: `Browse all ${locations.length} Christmas and holiday light displays across the Phoenix metro area, grouped by city. Community-maintained map updated throughout the holiday season.`,
@@ -17,17 +17,9 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function LocationsPage() {
-  const locations = await getLocationsFromSheet()
+  const locations = await getLocations()
   const itemList = buildItemListSchema(locations, 'All Phoenix Holiday Light Displays')
 
-  // Group by city
-  const byCity = new Map<string, typeof locations>()
-  for (const loc of locations) {
-    const key = loc.city || 'Other'
-    if (!byCity.has(key)) byCity.set(key, [])
-    byCity.get(key)!.push(loc)
-  }
-  const cities = Array.from(byCity.keys()).sort()
   const currentYear = new Date().getFullYear()
 
   return (
@@ -65,49 +57,7 @@ export default async function LocationsPage() {
           </Link>
         </div>
 
-        <h2 className="text-xl font-bold text-white/90 mb-5">Browse by City</h2>
-
-        {cities.map((city) => {
-          const items = byCity.get(city)!
-          const slug = citySlug(city)
-          return (
-            <section key={city} className="mb-8">
-              <h3 className="text-lg font-bold text-holiday-green mb-3">
-                <Link href={`/city/${slug}`} className="hover:underline">
-                  {city}, AZ
-                </Link>
-                <span className="ml-2 text-white/40 font-normal text-sm">
-                  ({items.length} display{items.length === 1 ? '' : 's'})
-                </span>
-              </h3>
-              <ul className="space-y-2">
-                {items.map((loc) => (
-                  <li key={loc.id} className="border-b border-white/5 pb-2">
-                    <div className="text-white/95 text-sm font-medium">
-                      {loc.street}
-                      {loc.isNew && (
-                        <span className="ml-1.5 inline-block text-[9px] font-bold uppercase tracking-wider bg-holiday-red text-white px-1.5 py-0.5 rounded align-middle">
-                          New
-                        </span>
-                      )}
-                    </div>
-                    {loc.description && (
-                      <p className="text-white/60 text-xs mt-1">{loc.description}</p>
-                    )}
-                    <a
-                      href={`https://www.google.com/maps/dir/?api=1&destination=${loc.lat},${loc.lng}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-holiday-green text-xs hover:underline mt-1 inline-block"
-                    >
-                      Get directions →
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )
-        })}
+        <LocationsBrowser locations={locations} />
 
         <div className="mt-12 pt-6 border-t border-white/10 text-white/50 text-sm">
           <Link href="/" className="hover:text-white transition-colors">
