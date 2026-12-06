@@ -1,13 +1,13 @@
 import Link from 'next/link'
 import NavBar from '@/components/NavBar'
 import MapShell from '@/components/MapShell'
-import { getLocationsFromSheet } from '@/lib/getLocations'
+import { getLocations } from '@/lib/getLocations'
 import { buildItemListSchema } from '@/lib/structuredData'
 
 export const revalidate = 300 // revalidate every 5 minutes
 
 export default async function HomePage() {
-  const locations = await getLocationsFromSheet()
+  const locations = await getLocations()
   const itemList = buildItemListSchema(locations, 'Phoenix Holiday Light Displays')
 
   return (

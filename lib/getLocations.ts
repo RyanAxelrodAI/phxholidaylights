@@ -1,60 +1,63 @@
 import type { Location } from '@/lib/types'
+import { supabase } from '@/lib/supabase'
 
-const SHEET_CSV_URL =
-  'https://docs.google.com/spreadsheets/d/e/2PACX-1vTyH_PyMng8DZS45V0eZRfpfuuGGwHOec0kpx1xcPW1JLtJwLDlfD0nSwWKt3LirkJEh99Es_s0Rbjf/pub?output=csv'
+/* SOURCE OF TRUTH IS SUPABASE.
+   Until 2026-12-05 this file parsed a published Google Sheet CSV while /admin approvals wrote to
+   the Supabase `locations` table. The two were never connected, so EVERY approval ever made went
+   somewhere the map does not read. Ryan approved 15 submissions and saw no change, which is how
+   it surfaced. One of them, Bob Sanda's Goodyear display, had been submitted four separate times
+   over three weeks because he never heard back.
 
-function parseCSV(text: string): Location[] {
-  const lines = text.trim().split('\n')
-  if (lines.length < 2) return []
+   If a second source is ever added, make the map read it. A loader named for one store while the
+   writes go to another is what caused this. */
 
-  // Skip header row
-  const rows = lines.slice(1)
+/** Supabase stores one formatted address; the pages want its parts.
+    Google's formatter gives "5620 W Thunderbird Rd, Glendale, AZ 85306, USA", sometimes without
+    the zip or the country. Split on commas and read from the known end rather than assuming a
+    fixed field count. */
+function splitAddress(address: string): { street: string; city: string; state: string; zip: string } {
+  const parts = (address || '').split(',').map((p) => p.trim()).filter(Boolean)
+  const tail = parts[parts.length - 1]
+  if (tail && /^(usa|us|united states)$/i.test(tail)) parts.pop()
+  const stateZip = parts.length > 2 ? parts.pop()! : ''
+  const m = stateZip.match(/^([A-Za-z]{2})\s*(\d{5})?/)
+  return {
+    street: parts[0] || '',
+    city: parts[1] || '',
+    state: m?.[1]?.toUpperCase() || 'AZ',
+    zip: m?.[2] || '',
+  }
+}
 
-  return rows
-    .map((line, index) => {
-      // Handle quoted fields with commas inside
-      const fields: string[] = []
-      let current = ''
-      let inQuotes = false
+/** "New" is derived from when the row landed, not a hand-maintained flag like the sheet had.
+    A flag nobody remembers to clear is worse than no flag. */
+const NEW_DAYS = 14
 
-      for (let i = 0; i < line.length; i++) {
-        const char = line[i]
-        if (char === '"') {
-          inQuotes = !inQuotes
-        } else if (char === ',' && !inQuotes) {
-          fields.push(current.trim())
-          current = ''
-        } else {
-          current += char
-        }
-      }
-      fields.push(current.trim())
+/* TEMPORARY EXCLUSION LIST — delete this and the filter below once the rows are gone.
 
-      const [street, city, state, zip, description, newFlag, latStr, lngStr] = fields
-      const lat = parseFloat(latStr)
-      const lng = parseFloat(lngStr)
+   These are Ryan's own 2026-04-19 build-day test submissions. They sat in `submissions` for
+   months and were approved in bulk on 12-05 while he was clearing a 15-item backlog, so they are
+   real rows in `locations` that would otherwise appear on the public map. Their notes read
+   "Yes", "Hi", "Great", and one address is literally 123 W Main St.
 
-      if (!street || isNaN(lat) || isNaN(lng)) return null
+   They SHOULD be deleted from the database, and PhxHolidayLights.com/bin/clean-locations.py does
+   exactly that. This list exists only because the map switch was ready while Ryan was away from
+   the machine that can run it, and shipping with the test data visible was the worse option.
 
-      const address = `${street}, ${city}, ${state} ${zip}`.trim()
-      const isNew = /^(yes|y|true|1)$/i.test((newFlag || '').trim())
+   Matched on address prefix, not a comma-split street: one of them is
+   "115, 1245 W Elliot Rd, Tempe, ..." whose first comma-field is just "115". */
+const EXCLUDED_PREFIXES = [
+  '123 W Main St',
+  '115, 1245 W Elliot Rd',
+  '5620 W Thunderbird Rd',
+  '1452 S Ellsworth Rd',
+  '4540 E Baseline Rd',
+  '3453 S 96th St',
+  '565 E 38th Ave',
+]
 
-      return {
-        id: `sheet-${index}`,
-        address,
-        street: street || '',
-        city: city || '',
-        state: state || '',
-        zip: zip || '',
-        description: description || null,
-        lat,
-        lng,
-        verified: true,
-        created_at: new Date().toISOString(),
-        isNew,
-      } as Location
-    })
-    .filter((loc): loc is Location => loc !== null)
+function isExcluded(address: string): boolean {
+  return EXCLUDED_PREFIXES.some((p) => (address || '').startsWith(p))
 }
 
 const STATIC_LOCATIONS: Location[] = [
@@ -88,17 +91,56 @@ const STATIC_LOCATIONS: Location[] = [
   },
 ]
 
-export async function getLocationsFromSheet(): Promise<Location[]> {
+export async function getLocations(): Promise<Location[]> {
   try {
-    const res = await fetch(SHEET_CSV_URL, { next: { revalidate: 300 } })
-    if (!res.ok) throw new Error(`Failed to fetch sheet: ${res.status}`)
-    const text = await res.text()
-    const sheetLocations = parseCSV(text)
-    const sheetAddresses = new Set(sheetLocations.map(l => l.address))
-    const extras = STATIC_LOCATIONS.filter(l => !sheetAddresses.has(l.address))
-    return [...sheetLocations, ...extras]
+    const { data, error } = await supabase
+      .from('locations')
+      .select('*')
+      .order('created_at', { ascending: false })
+    if (error) throw new Error(error.message)
+
+    const cutoff = Date.now() - NEW_DAYS * 86400000
+    const rows: Location[] = (data ?? []).map((r) => {
+      const { street, city, state, zip } = splitAddress(r.address)
+      return {
+        id: r.id,
+        address: r.address,
+        street,
+        city,
+        state,
+        zip,
+        description: r.description ?? null,
+        lat: Number(r.lat),
+        lng: Number(r.lng),
+        verified: r.verified ?? true,
+        created_at: r.created_at,
+        isNew: r.created_at ? new Date(r.created_at).getTime() > cutoff : false,
+      }
+    }).filter(
+      (l) =>
+        Number.isFinite(l.lat) && Number.isFinite(l.lng) && !!l.street && !isExcluded(l.address),
+    )
+
+    /* One house, one pin. Nothing stops the same display being submitted twice, and one
+       homeowner submitted his four times over three weeks because the broken notification
+       path meant he never heard back. Dedupe on rounded coordinates rather than the address
+       string, since "13204 S 176th Ave, Goodyear, AZ 85338, USA" and the same place without
+       the country are the same house. Oldest row wins, so the original description survives. */
+    const byPlace = new Map<string, Location>()
+    for (const l of [...rows].reverse()) {
+      byPlace.set(`${l.lat.toFixed(5)},${l.lng.toFixed(5)}`, l)
+    }
+    const unique = [...byPlace.values()].sort(
+      (a, b) => Date.parse(b.created_at) - Date.parse(a.created_at),
+    )
+
+    const have = new Set(unique.map((l) => l.address))
+    return [...unique, ...STATIC_LOCATIONS.filter((l) => !have.has(l.address))]
   } catch (err) {
-    console.error('Failed to load locations from Google Sheet:', err)
+    console.error('Failed to load locations from Supabase:', err)
     return STATIC_LOCATIONS
   }
 }
+
+/** @deprecated kept so nothing breaks mid-rename; it no longer touches a sheet. */
+export const getLocationsFromSheet = getLocations

@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import NavBar from '@/components/NavBar'
-import { getLocationsFromSheet } from '@/lib/getLocations'
+import { getLocations } from '@/lib/getLocations'
 import { buildItemListSchema } from '@/lib/structuredData'
 import { citySlug } from '@/lib/slug'
 
@@ -11,7 +11,7 @@ export const revalidate = 300
 type Params = { city: string }
 
 async function getCityData(slug: string) {
-  const locations = await getLocationsFromSheet()
+  const locations = await getLocations()
   const matching = locations.filter((l) => citySlug(l.city) === slug)
   if (matching.length === 0) return null
   const cityName = matching[0].city
@@ -19,7 +19,7 @@ async function getCityData(slug: string) {
 }
 
 export async function generateStaticParams() {
-  const locations = await getLocationsFromSheet()
+  const locations = await getLocations()
   const slugs = Array.from(
     new Set(locations.map((l) => citySlug(l.city)).filter(Boolean))
   )

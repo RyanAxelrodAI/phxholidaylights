@@ -1,11 +1,11 @@
 import type { MetadataRoute } from 'next'
-import { getLocationsFromSheet } from '@/lib/getLocations'
+import { getLocations } from '@/lib/getLocations'
 import { citySlug } from '@/lib/slug'
 
 const BASE_URL = 'https://phxholidaylights.com'
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const locations = await getLocationsFromSheet()
+  const locations = await getLocations()
   const lastModified = new Date()
 
   const cities = Array.from(
