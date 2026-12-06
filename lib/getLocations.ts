@@ -83,33 +83,6 @@ function repairText(v: string | null): string | null {
   return fixed.replace(/,\s*,/g, ',').replace(/([.,;:])\s*,\s*/g, '$1 ').trim()
 }
 
-/* TEMPORARY EXCLUSION LIST — delete this and the filter below once the rows are gone.
-
-   These are Ryan's own 2026-04-19 build-day test submissions. They sat in `submissions` for
-   months and were approved in bulk on 12-05 while he was clearing a 15-item backlog, so they are
-   real rows in `locations` that would otherwise appear on the public map. Their notes read
-   "Yes", "Hi", "Great", and one address is literally 123 W Main St.
-
-   They SHOULD be deleted from the database, and PhxHolidayLights.com/bin/clean-locations.py does
-   exactly that. This list exists only because the map switch was ready while Ryan was away from
-   the machine that can run it, and shipping with the test data visible was the worse option.
-
-   Matched on address prefix, not a comma-split street: one of them is
-   "115, 1245 W Elliot Rd, Tempe, ..." whose first comma-field is just "115". */
-const EXCLUDED_PREFIXES = [
-  '123 W Main St',
-  '115, 1245 W Elliot Rd',
-  '5620 W Thunderbird Rd',
-  '1452 S Ellsworth Rd',
-  '4540 E Baseline Rd',
-  '3453 S 96th St',
-  '565 E 38th Ave',
-]
-
-function isExcluded(address: string): boolean {
-  return EXCLUDED_PREFIXES.some((p) => (address || '').startsWith(p))
-}
-
 const STATIC_LOCATIONS: Location[] = [
   {
     id: 'static-disney-castle-house',
@@ -173,7 +146,7 @@ export async function getLocations(): Promise<Location[]> {
       }
     }).filter(
       (l) =>
-        Number.isFinite(l.lat) && Number.isFinite(l.lng) && !!l.street && !isExcluded(l.address),
+        Number.isFinite(l.lat) && Number.isFinite(l.lng) && !!l.street,
     )
 
     /* One house, one pin. Nothing stops the same display being submitted twice, and one
