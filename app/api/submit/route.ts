@@ -1,34 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase'
-import https from 'https'
 
-function postToSlack(webhookUrl: string, text: string): Promise<string> {
-  return new Promise((resolve) => {
-    const payload = JSON.stringify({ text })
-    const url = new URL(webhookUrl)
+/* Notifications are NOT sent from here. A Slack webhook used to fire on every submission; Ryan
+   does not use Slack, and postToSlack never rejected (it resolve()d on errors into a variable
+   nothing read), so a revoked webhook was indistinguishable from a working one. Fifteen
+   submissions sat unapproved for a season before anyone noticed. 2026-12-05.
 
-    const options = {
-      hostname: url.hostname,
-      path: url.pathname,
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Content-Length': Buffer.byteLength(payload),
-      },
-    }
-
-    const req = https.request(options, (res) => {
-      let data = ''
-      res.on('data', (chunk) => { data += chunk })
-      res.on('end', () => resolve(`${res.statusCode} ${data}`))
-    })
-
-    req.on('error', (e) => resolve(`error: ${e.message}`))
-    req.write(payload)
-    req.end()
-  })
-}
-
+   Alerting now lives on the Studio: personal-assistant/runners/lights_watch.py polls this table
+   and emails ryan@soldphx.com, and reports once a day even when nothing is new, so silence means
+   "quiet" and never "broken". Do not add a fire-and-forget webhook back into this handler. */
 export async function POST(req: NextRequest) {
   let body: unknown
   try {
@@ -59,20 +39,6 @@ export async function POST(req: NextRequest) {
 
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 })
-  }
-
-  // Send Slack notification
-  const slackWebhook = process.env.SLACK_WEBHOOK_URL
-  let slackStatus = 'no_webhook_env'
-
-  if (slackWebhook) {
-    const webhookUrl = slackWebhook.trim()
-    const submitter = typeof name === 'string' && name.trim() ? name.trim() : 'Anonymous'
-    const emailStr = typeof email === 'string' && email.trim() ? email.trim() : 'Not provided'
-    const descStr = typeof description === 'string' && description.trim() ? description.trim() : 'No description'
-    const text = `🎄 *New Holiday Light Submission!*\n*Address:* ${address.trim()}\n*Submitted by:* ${submitter}\n*Email:* ${emailStr}\n*Description:* ${descStr}`
-
-    slackStatus = await postToSlack(webhookUrl, text)
   }
 
   return NextResponse.json({ success: true }, { status: 201 })
