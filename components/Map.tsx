@@ -171,7 +171,45 @@ interface MapViewProps {
   locations: Location[]
 }
 
-export default function MapView({ locations }: MapViewProps) {
+export default function MapView({ locations: initial }: MapViewProps) {
+  /* Pick up newly approved displays without a reload.
+     The pages are ISR at revalidate=300, so a new visitor sees an approval within ~5 minutes,
+     but someone who already has the map open sees nothing until they refresh. That is the case
+     people actually hit: they open it, drive, and Ryan approves submissions behind them.
+     Polls /api/locations, which now goes through the same loader the pages use, so it returns
+     the same filtered and deduped set rather than raw rows.
+     Only while the tab is visible: polling a backgrounded phone browser burns battery for
+     nothing, and iOS throttles it anyway. */
+  const [locations, setLocations] = useState<Location[]>(initial)
+  useEffect(() => setLocations(initial), [initial])
+  useEffect(() => {
+    let stop = false
+    async function refresh() {
+      if (document.hidden) return
+      try {
+        const r = await fetch('/api/locations', { cache: 'no-store' })
+        if (!r.ok) return
+        const next = (await r.json()) as Location[]
+        // Replace only on a real change, so React is not handed a new array every 3 minutes
+        // and asked to re-render every marker for nothing.
+        if (!stop && Array.isArray(next) && next.length) {
+          setLocations((prev) =>
+            prev.length === next.length && prev.every((p, i) => p.id === next[i].id) ? prev : next,
+          )
+        }
+      } catch {
+        /* offline or a blip: keep showing what we have, try again next tick */
+      }
+    }
+    const id = setInterval(refresh, 180000)
+    document.addEventListener('visibilitychange', refresh)
+    return () => {
+      stop = true
+      clearInterval(id)
+      document.removeEventListener('visibilitychange', refresh)
+    }
+  }, [])
+
   const [selectedLocation, setSelectedLocation] = useState<Location | null>(null)
   const [feedbackLocation, setFeedbackLocation] = useState<Location | null>(null)
   const [showList, setShowList] = useState(false)

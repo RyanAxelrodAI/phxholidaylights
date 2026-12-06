@@ -63,14 +63,17 @@ function isExcluded(address: string): boolean {
 const STATIC_LOCATIONS: Location[] = [
   {
     id: 'static-disney-castle-house',
-    address: '8414 E Valley Vista Dr, Phoenix, AZ 85250',
+    address: '8414 E Valley Vista Dr, Scottsdale, AZ 85250',
     street: '8414 E Valley Vista Dr',
-    city: 'Phoenix',
+    city: 'Scottsdale',
     state: 'AZ',
     zip: '85250',
     description: 'Disney Castle House — 250,000 lights, Frozen-themed walk-through, 3-story castle, artificial snow every 15 mins! Cookies & hot cocoa for sale. Free (donations appreciated). Dec 5–Jan 4, 6–10 pm nightly. Get there early, it\'s in a neighborhood.',
-    lat: 33.5597,
-    lng: -111.8936,
+    // Google geocodes this address to 33.5262909,-111.8995444. The previous 33.5597,-111.8936
+    // was 3.8 KM away and labelled Phoenix, though 85250 is a Scottsdale zip, so the pin for
+    // the biggest display on the map was in the wrong place. Verified 2026-12-05.
+    lat: 33.5262909,
+    lng: -111.8995444,
     verified: true,
     created_at: '2026-12-05T00:00:00.000Z',
     isNew: true,
@@ -134,8 +137,23 @@ export async function getLocations(): Promise<Location[]> {
       (a, b) => Date.parse(b.created_at) - Date.parse(a.created_at),
     )
 
-    const have = new Set(unique.map((l) => l.address))
-    return [...unique, ...STATIC_LOCATIONS.filter((l) => !have.has(l.address))]
+    /* Fold the hardcoded extras through the SAME coordinate key, not an exact address match.
+       Disney Castle House is in STATIC_LOCATIONS and was also added to Supabase by another
+       session; the two strings differ by a trailing ", USA", so a string comparison kept both
+       and the house appeared twice. Coordinates do not care how Google formatted the address. */
+    /* STATIC_LOCATIONS are hand-written for the marquee displays, so where one collides with a
+       database row for the same spot it REPLACES it rather than being dropped. The Supabase row
+       for Disney Castle House says only "Open Dec 1 - Dec 31, 6PM to 10PM", while the curated
+       one carries the lights count, the walk-through and the hours. Keeping the thin row and
+       discarding the written one was the wrong way round. */
+    const out = [...unique]
+    for (const l of STATIC_LOCATIONS) {
+      const k = `${l.lat.toFixed(4)},${l.lng.toFixed(4)}`
+      const at = out.findIndex((x) => `${x.lat.toFixed(4)},${x.lng.toFixed(4)}` === k)
+      if (at >= 0) out[at] = l
+      else out.push(l)
+    }
+    return out.sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))
   } catch (err) {
     console.error('Failed to load locations from Supabase:', err)
     return STATIC_LOCATIONS
