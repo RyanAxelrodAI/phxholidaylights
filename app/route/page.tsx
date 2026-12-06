@@ -13,7 +13,7 @@ export default function RoutePage() {
     <main className="min-h-screen bg-holiday-dark">
       <NavBar />
 
-      <div className="max-w-lg mx-auto px-4 pt-24 pb-12">
+      <div className="max-w-lg mx-auto px-4 pb-12 page-below-nav">
         <div className="text-center mb-8">
           <div className="text-5xl mb-3">🗺️</div>
           <h1 className="text-2xl font-bold text-white mb-2">Plan a Route</h1>

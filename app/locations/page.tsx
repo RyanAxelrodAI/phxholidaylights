@@ -38,7 +38,7 @@ export default async function LocationsPage() {
       />
       <NavBar />
 
-      <div className="max-w-4xl mx-auto px-5 pt-20 pb-16">
+      <div className="max-w-4xl mx-auto px-5 pb-16 page-below-nav">
         <h1 className="text-3xl sm:text-4xl font-bold text-holiday-red mb-3">
           Phoenix Holiday Light Displays
         </h1>

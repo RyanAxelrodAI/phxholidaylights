@@ -41,6 +41,14 @@ body,
   --nav-h: calc(var(--safe-top) + 60px);
 }
 
+/* Page content clears the nav. Every page used to hardcode its own guess (pt-20 here, pt-24
+   there) against a nav whose height is NOT a constant: it is env(safe-area-inset-top) + 60px,
+   so ~60px on a laptop and ~119px on a notched iPhone. pt-20 is 80px, which is why the heading
+   on /locations was sliced in half on Ryan's phone (2026-12-05). Derive it, do not guess it. */
+.page-below-nav {
+  padding-top: calc(var(--nav-h) + 1.5rem);
+}
+
 /* Map overlay controls clear the nav, with a 12px breathing gap. */
 .below-nav {
   top: calc(var(--nav-h) + 0.75rem);

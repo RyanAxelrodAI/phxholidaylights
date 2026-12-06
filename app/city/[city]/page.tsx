@@ -70,7 +70,7 @@ export default async function CityPage({ params }: { params: Promise<Params> }) 
       />
       <NavBar />
 
-      <div className="max-w-4xl mx-auto px-5 pt-20 pb-16">
+      <div className="max-w-4xl mx-auto px-5 pb-16 page-below-nav">
         <nav className="text-white/50 text-sm mb-4">
           <Link href="/" className="hover:text-white">Home</Link>
           <span className="mx-2">/</span>
