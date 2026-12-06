@@ -53,6 +53,21 @@ function distanceMiles(lat1: number, lng1: number, lat2: number, lng2: number) {
   return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
 }
 
+/* "Zoom to me" is a different job from "Near Me".
+   Near Me is a RADIUS FILTER: it opens the list and zooms OUT to 12 to show everything within
+   NEAR_ME_RADIUS_MILES. Ryan asked for the opposite, to zoom IN on where you are standing, so
+   this is its own control and deliberately does not touch the filter or open the list.
+   Keyed by a counter so tapping it again re-centres even when the coordinates have not moved. */
+function MapFlyTo({ to }: { to: { lat: number; lng: number; zoom: number; key: number } | null }) {
+  const map = useMap()
+  useEffect(() => {
+    if (!map || !to) return
+    map.panTo({ lat: to.lat, lng: to.lng })
+    map.setZoom(to.zoom)
+  }, [map, to])
+  return null
+}
+
 // Pans map when selectedLocation or userCoords changes
 function MapPanner({
   location,
@@ -163,6 +178,8 @@ export default function MapView({ locations }: MapViewProps) {
   const [search, setSearch] = useState('')
   const [userCoords, setUserCoords] = useState<{ lat: number; lng: number } | null>(null)
   const [nearMeActive, setNearMeActive] = useState(false)
+  const [flyTo, setFlyTo] = useState<{ lat: number; lng: number; zoom: number; key: number } | null>(null)
+  const [locating, setLocating] = useState(false)
   const [geoError, setGeoError] = useState<string | null>(null)
   const [geoLoading, setGeoLoading] = useState(false)
   const activeItemRef = useRef<HTMLButtonElement>(null)
@@ -183,6 +200,32 @@ export default function MapView({ locations }: MapViewProps) {
       activeItemRef.current.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
     }
   }, [selectedLocation])
+
+  function handleLocate() {
+    if (!navigator.geolocation) {
+      setGeoError('This browser cannot share a location.')
+      return
+    }
+    setLocating(true)
+    setGeoError(null)
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const here = { lat: pos.coords.latitude, lng: pos.coords.longitude }
+        setUserCoords(here)          // drops the "You are here" marker that already exists
+        setFlyTo({ ...here, zoom: 15, key: Date.now() })
+        setLocating(false)
+      },
+      (err) => {
+        setGeoError(
+          err.code === err.PERMISSION_DENIED
+            ? 'Location permission denied. You can still search or browse the map.'
+            : 'Could not get your location.',
+        )
+        setLocating(false)
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 },
+    )
+  }
 
   function handleNearMe() {
     if (nearMeActive) {
@@ -402,6 +445,25 @@ export default function MapView({ locations }: MapViewProps) {
             🗺️ Plan a Route
           </a>
 
+          {/* Bottom right is where people look for "locate me", but Google's zoom control already
+              owns that corner: measured at 24px to 105px from the bottom, right-aligned 10px in,
+              identically on phone and desktop. So this stacks ABOVE it on the same right edge
+              rather than on top of it, which is what the first attempt did. */}
+          <button
+            type="button"
+            onClick={handleLocate}
+            disabled={locating}
+            aria-label="Zoom to my location"
+            title="Zoom to my location"
+            className="absolute bottom-32 right-2.5 z-10 w-11 h-11 flex items-center justify-center rounded-full bg-holiday-dark/90 hover:bg-holiday-dark border border-holiday-green/40 text-lg shadow-lg transition-colors disabled:opacity-60 disabled:cursor-wait"
+          >
+            {locating ? (
+              <span className="block w-4 h-4 rounded-full border-2 border-white/30 border-t-white animate-spin" />
+            ) : (
+              <span aria-hidden="true">📍</span>
+            )}
+          </button>
+
           {/* Every Google control used to be on and they fight this layout: mapType and
               fullscreen sit top-left / top-right, straight under the nav, and streetView and
               camera crowd the stats pill bottom-right. Street View is daytime imagery too,
@@ -423,6 +485,7 @@ export default function MapView({ locations }: MapViewProps) {
             className="w-full h-full"
           >
             <MapPanner location={selectedLocation} userCoords={nearMeActive ? userCoords : null} />
+            <MapFlyTo to={flyTo} />
 
             {/* User location marker */}
             {userCoords && (
