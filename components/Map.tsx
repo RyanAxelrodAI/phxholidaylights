@@ -317,11 +317,19 @@ export default function MapView({ locations: initial }: MapViewProps) {
     })
 
   // Group by city unless Near Me is active (then show flat sorted list)
-  const getCity = (address: string) => address.split(', ')[1] ?? 'Other'
+  /* Use the city the loader already worked out, do not re-derive it here.
+     This used to be `address.split(', ')[1]`, a second, dumber implementation of something
+     getLocations() already does properly. So the sidebar showed AHWATUKEE (2) while /locations
+     showed 11: the loader maps Phoenix addresses in 85044/85045/85048, and in the Ahwatukee
+     pocket south of South Mountain, to Ahwatukee, and this split() knew nothing about that. The
+     only two it caught were the ones with "Ahwatukee" literally in the address string.
+     Same shape as the Google-Sheet-versus-Supabase split: two implementations of one idea, and
+     the quieter one wins silently. (Ryan: "Why is Ahwatukee only showing 2?", 2026-12-06) */
+  const getCity = (loc: Location) => loc.city || 'Other'
 
   const groupedByCity = !nearMeActive
     ? filtered.reduce<Record<string, typeof filtered>>((acc, loc) => {
-        const city = getCity(loc.address)
+        const city = getCity(loc)
         if (!acc[city]) acc[city] = []
         acc[city].push(loc)
         return acc
@@ -412,7 +420,7 @@ export default function MapView({ locations: initial }: MapViewProps) {
                 filtered.map(loc => {
                   const isActive = selectedLocation?.id === loc.id
                   const street = loc.address.split(', ')[0]
-                  const city = getCity(loc.address)
+                  const city = getCity(loc)
                   return (
                     <button
                       key={loc.id}
