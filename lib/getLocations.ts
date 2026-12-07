@@ -44,10 +44,20 @@ function splitAddress(address: string): { street: string; city: string; state: s
    north of the Gila River Indian Community. The box is only ever consulted for rows that
    already parsed as Phoenix, so it cannot pull in Tempe or Chandler. */
 const AHWATUKEE_ZIPS = new Set(['85044', '85045', '85048'])
-const AHWATUKEE_BOX = { minLat: 33.27, maxLat: 33.37, minLng: -112.09, maxLng: -111.94 }
+/* The box is the LAST resort, for a pin carrying neither an Ahwatukee zip nor the name.
+   maxLat used to be 33.37, which reached straight over South Mountain and pulled South
+   Phoenix in: 9429 S 1st Dr (85041, lat 33.3603), one of the Laveen-flyer houses, was
+   being published as Ahwatukee. Ahwatukee lies entirely SOUTH of South Mountain Park, so
+   the northern edge now stops at the mountain. Erring low is deliberate. A miss here just
+   groups a house under Phoenix, which is honest; a false hit puts someone else's
+   neighborhood on the wrong side of a mountain. */
+const AHWATUKEE_BOX = { minLat: 33.27, maxLat: 33.34, minLng: -112.09, maxLng: -111.94 }
 
-function isAhwatukee(zip: string, lat: number, lng: number): boolean {
+function isAhwatukee(zip: string, address: string, lat: number, lng: number): boolean {
   if (AHWATUKEE_ZIPS.has(zip)) return true
+  // Several rows are hand-entered landmarks with no zip that say so outright,
+  // e.g. "Equestrian Trail, Ahwatukee, Phoenix, AZ". Believe the address.
+  if (/\bahwatukee\b/i.test(address)) return true
   if (!Number.isFinite(lat) || !Number.isFinite(lng)) return false
   const b = AHWATUKEE_BOX
   return lat >= b.minLat && lat <= b.maxLat && lng >= b.minLng && lng <= b.maxLng
@@ -134,7 +144,7 @@ export async function getLocations(): Promise<Location[]> {
         id: r.id,
         address: r.address,
         street,
-        city: /^phoenix$/i.test(city) && isAhwatukee(zip, lat, lng) ? 'Ahwatukee' : city,
+        city: /^phoenix$/i.test(city) && isAhwatukee(zip, r.address ?? '', lat, lng) ? 'Ahwatukee' : city,
         state,
         zip,
         description: repairText(r.description ?? null),

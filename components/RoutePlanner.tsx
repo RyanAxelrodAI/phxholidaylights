@@ -34,7 +34,7 @@ function haversine(a: Pt, b: Pt): number {
    on the way scores ~0, one far off the corridor scores high. Pure arithmetic, so trying a
    different stop count costs nothing and we only spend a billable Directions call on the final
    set. A round trip (A == B) degenerates to "nearest to home first", which is the right
-   behaviour for a loop. */
+   behavior for a loop. */
 function pickCandidates(all: Display[], a: Pt, b: Pt, n: number): Display[] {
   const base = haversine(a, b)
   return [...all]

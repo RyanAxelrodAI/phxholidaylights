@@ -20,14 +20,17 @@ export default async function HomePage() {
       <MapShell locations={locations} />
 
       {/* Bottom pill — location count */}
-      <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-10">
+      {/* Full-width wrapper, centered with flex. It used to be `left-1/2 -translate-x-1/2`,
+          which left the pill only HALF the screen to lay out in, so on a phone
+          "100 light displays mapped" wrapped onto two lines. */}
+      <div className="absolute bottom-6 inset-x-0 z-10 flex justify-center px-4 pointer-events-none">
         <Link
           href="/locations"
-          className="pointer-events-auto bg-holiday-dark/85 backdrop-blur border border-holiday-green/40 rounded-full px-4 py-2 text-sm text-white/70 shadow-lg hover:text-white hover:border-holiday-green transition-colors inline-flex items-center gap-2"
+          className="pointer-events-auto whitespace-nowrap bg-holiday-dark/85 backdrop-blur border border-holiday-green/40 rounded-full px-4 py-2 text-[13px] sm:text-sm text-white/70 shadow-lg hover:text-white hover:border-holiday-green transition-colors inline-flex items-center gap-2"
         >
           {locations.length > 0
             ? `${locations.length} light display${locations.length === 1 ? '' : 's'} mapped`
-            : 'No displays yet — be the first to submit!'}
+            : 'No displays yet. Be the first to submit!'}
           <span className="text-white/40">→</span>
         </Link>
       </div>

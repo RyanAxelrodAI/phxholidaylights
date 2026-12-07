@@ -8,7 +8,7 @@ import { citySlug } from '@/lib/slug'
 /* The browsable list, with search.
    /locations had no search at all, which is odd given it is the page people actually browse.
    The map's search already matched descriptions as well as addresses; this brings the same
-   behaviour to the list, because the descriptions are where the useful words live: of 84
+   behavior to the list, because the descriptions are where the useful words live: of 84
    displays 36 carry one, and "music" alone hits 11 of them.
 
    Rendered on the server for the first paint like any other client component, so the addresses
